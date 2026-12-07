@@ -24,7 +24,8 @@ export interface Client {
   account_manager: { id: number; name: string } | null;
   notes: string | null;
   created_at: string;
-  outstanding?: number;
+  /** null when the user has no invoice access (amounts hidden). */
+  outstanding?: number | null;
 }
 
 export interface ClientFile { id: number; kind: 'logo' | 'brand_asset'; name: string; mime: string | null; size: number; uploaded_at: string }
@@ -34,7 +35,8 @@ export interface ClientDetail extends Client {
   has_credentials: boolean;
   files: ClientFile[];
   logins: { id: number; name: string; email: string; status: string; last_login_at: string | null }[];
-  stats: { billed: number; paid: number; outstanding: number; overdue: number };
+  /** All null when the user has no invoice access (amounts hidden). */
+  stats: { billed: number | null; paid: number | null; outstanding: number | null; overdue: number | null };
 }
 
 export type InvoiceStatus = 'draft' | 'unpaid' | 'partial' | 'paid' | 'cancelled';

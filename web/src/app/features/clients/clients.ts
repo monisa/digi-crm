@@ -41,7 +41,7 @@ import { Dialog } from '../../shared/dialog';
             <span class="ini">{{ initials(c.company_name) }}</span>
             <div class="who"><b>{{ c.company_name }}@if (c.status === 'pending') { <span class="badge-p">New form</span> }</b><small>{{ c.contact_name || '—' }}@if (c.city) { · {{ c.city }} }</small></div>
             <div class="due">
-              @if (c.outstanding) { <b class="money">{{ money(c.outstanding) }}</b><small>due</small> } @else { <small class="ok">All paid</small> }
+              @if (c.outstanding === null) { <b class="money" title="Amounts are hidden for your login">XXX</b> } @else if (c.outstanding) { <b class="money">{{ money(c.outstanding) }}</b><small>due</small> } @else { <small class="ok">All paid</small> }
             </div>
           </a>
         } @empty {

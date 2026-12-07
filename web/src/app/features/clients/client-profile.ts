@@ -235,6 +235,11 @@ export class ClientProfile {
     return new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   }
 
+  /** Money, or XXX when the API hides amounts (no invoice access). */
+  amount(n: number | null): string {
+    return n === null ? 'XXX' : money(n);
+  }
+
   place(c: ClientDetail): string {
     return [c.city, c.state, c.pincode].filter((x) => !!x).join(', ');
   }

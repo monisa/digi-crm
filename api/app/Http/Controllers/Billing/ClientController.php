@@ -20,16 +20,17 @@ class ClientController extends Controller
     {
         $f = $request->validate(['search' => ['nullable', 'string', 'max:100'], 'status' => ['nullable', Rule::in(['active', 'inactive', 'pending', 'all'])]]);
         $user = $request->user();
+        $money = $this->canSeeAmounts($user);
 
         $clients = Client::visibleTo($user)->with('manager:id,name')
             ->when(($f['status'] ?? 'active') !== 'all', fn ($q) => $q->where('status', $f['status'] ?? 'active'))
             ->when($f['search'] ?? null, fn ($q, $s) => $q->where(fn ($q) => $q->where('company_name', 'like', "%$s%")
                 ->orWhere('contact_name', 'like', "%$s%")->orWhere('email', 'like', "%$s%")->orWhere('phone', 'like', "%$s%")->orWhere('city', 'like', "%$s%")))
-            ->withSum(['invoices as outstanding' => fn ($q) => $q->whereIn('status', ['unpaid', 'partial'])], \DB::raw('total - amount_paid'))
+            ->when($money, fn ($q) => $q->withSum(['invoices as outstanding' => fn ($q) => $q->whereIn('status', ['unpaid', 'partial'])], \DB::raw('total - amount_paid')))
             ->orderBy('company_name')->get();
 
         return response()->json([
-            'data' => $clients->map(fn (Client $c) => [...$c->toApiArray(), 'outstanding' => round((float) $c->outstanding, 2)]),
+            'data' => $clients->map(fn (Client $c) => [...$c->toApiArray(), 'outstanding' => $money ? round((float) $c->outstanding, 2) : null]),
             'pending' => Client::visibleTo($user)->where('status', 'pending')->count(), // forms waiting for approval
         ]);
     }
@@ -45,7 +46,8 @@ class ClientController extends Controller
             'has_credentials' => (bool) $client->credentials,
             'files' => $client->files->map->toApiArray(),
             'logins' => $client->users()->get(['id', 'name', 'email', 'status', 'last_login_at']),
-            'stats' => [
+            // Without invoice access the amounts are hidden (shown as XXX in the app).
+            'stats' => ! $this->canSeeAmounts($request->user()) ? ['billed' => null, 'paid' => null, 'outstanding' => null, 'overdue' => null] : [
                 'billed' => round((float) (clone $inv)->sum('total'), 2),
                 'paid' => round((float) (clone $inv)->sum('amount_paid'), 2),
                 'outstanding' => round((float) (clone $inv)->sum(\DB::raw('total - amount_paid')), 2),
@@ -125,6 +127,12 @@ class ClientController extends Controller
         }
 
         return response()->json(['deleted' => true]);
+    }
+
+    /** Money figures follow invoice access: staff with only Clients → view see the client but not the amounts. */
+    private function canSeeAmounts(User $user): bool
+    {
+        return $user->hasPermission('invoices.view');
     }
 
     private function authorizeClient(User $user, Client $client): void

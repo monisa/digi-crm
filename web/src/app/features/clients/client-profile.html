@@ -44,10 +44,11 @@
   }
 
   <div class="stats">
-    <div class="card"><span>Billed</span><b class="money">{{ money(c.stats.billed) }}</b></div>
-    <div class="card"><span>Received</span><b class="money ok">{{ money(c.stats.paid) }}</b></div>
-    <div class="card"><span>Outstanding</span><b class="money" [class.due]="c.stats.outstanding > 0">{{ money(c.stats.outstanding) }}</b>
-      @if (c.stats.overdue) { <small class="due">{{ c.stats.overdue }} overdue</small> }</div>
+    <div class="card"><span>Billed</span><b class="money">{{ amount(c.stats.billed) }}</b></div>
+    <div class="card"><span>Received</span><b class="money" [class.ok]="c.stats.paid !== null">{{ amount(c.stats.paid) }}</b></div>
+    <div class="card"><span>Outstanding</span><b class="money" [class.due]="(c.stats.outstanding ?? 0) > 0">{{ amount(c.stats.outstanding) }}</b>
+      @if (c.stats.overdue) { <small class="due">{{ c.stats.overdue }} overdue</small> }
+      @if (c.stats.billed === null) { <small class="hint">Amounts are hidden for your login</small> }</div>
   </div>
 
   <div class="tabs2" role="tablist">
